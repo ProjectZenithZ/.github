@@ -1,30 +1,40 @@
 # Project Zenith
 
-**Project Zenith** is the home of **Z** (`.z`) — a statically typed, immutable-by-default compiled language and native game/UI stack built for deterministic simulation, high-performance rendering, and modern declarative UI.
+**Project Zenith** is the home of **Z** (`.z`) — a statically typed, immutable-by-default compiled language and pure-Z native game, GPU rendering, and declarative UI stack built for deterministic simulation, high-performance graphics, and modern UI.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    zlang["zlang\nCompiler • Core IR • VM • Native ABI v2 • CLI"]
-    zstd["zstd (z:zstd)\nStandard Library"]
+    zlang["zlang\nCompiler • Core IR • VM • Native ABI v2 & Exe • CLI"]
+    zstd["zstd (z:zstd)\nStandard Library • Math • Zero-Copy Buffers"]
     ztest["ztest (z:ztest)\nTesting Framework"]
     zplatform["zplatform (z:zplatform)\nHost Capabilities"]
-    zrender["zrender (z:zrender)\nwgpu 3D Renderer & Procedural Models"]
-    zengine["zengine (z:zengine)\nECS • Physics • Native Runners & wry Overlay"]
+    zwgpu["zwgpu (z:zwgpu)\nPure-Z WebGPU / wgpu-native FFI"]
+    zwgsl["zwgsl (z:zwgsl)\nZ-to-WGSL Shader Compiler Plugin"]
+    zrender["zrender (z:zrender)\nPure-Z 3D Renderer & Procedural Meshes"]
+    zengine["zengine (z:zengine)\nECS • Physics • ZWindow & Native Runners"]
     zreact["zreact (z:zreact)\nReact-Style JSX UI, Hooks & Reconciler"]
     zjetbrains["zjetbrains\nIntelliJ / JetBrains IDE Plugin"]
+    zbench["zbench\nCross-Language Benchmark Suite"]
     zorg["zorg\nMulti-Agent & Jira Coordination Skill"]
     app["Games & Applications (e.g. Hearthside)"]
 
     zlang --> zstd
     zlang --> ztest
     zlang --> zplatform
+    zlang --> zwgsl
     zlang -.-> zjetbrains
+    zlang -.-> zbench
 
+    zstd --> zwgpu
     zstd --> zengine
     zplatform --> zengine
-    zrender --> zengine
+    zwgpu --> zrender
+    zwgsl --> zrender
+    zengine --> zrender
+
+    zrender --> app
     zengine --> app
     zreact --> app
 ```
@@ -34,28 +44,31 @@ flowchart TD
 ### Language & Core Packages
 | Repository | Package | Description |
 | --- | --- | --- |
-| [**zlang**](https://github.com/ProjectZenithZ/zlang) | `z` CLI | Lexer, parser (with library-agnostic JSX & `.module.css`/`.json` imports), typechecker, Core IR, flow-narrowing VM, Native ABI v2 C99 backend (`hs2_cow` refcount Copy-on-Write), linter, and package manager. |
-| [**zstd**](https://github.com/ProjectZenithZ/zstd) | `z:zstd` | Core standard library (`std.math`, `std.collections`, `std.string`). |
-| [**ztest**](https://github.com/ProjectZenithZ/ztest) | `z:ztest` | `@Test` discovery, assertions, and isolated VM test runner (used via `devDependencies`). |
+| [**zlang**](https://github.com/ProjectZenithZ/zlang) | `z` CLI | Lexer, parser (library-agnostic JSX, `compose` methods, `is`/`!is` type tests, `.module.css`/`.json` asset loaders), typechecker, Core IR, flow-narrowing VM, Native ABI v2 C99 backend (`hs2_cow` refcount Copy-on-Write, standalone `--exe` / `--release` builds, `@library` / `c:<lib>:<symbol>` C FFI, `@NoHeap`/`@FixedLayout`, `compilerPlugins`), linter, and package manager. |
+| [**zstd**](https://github.com/ProjectZenithZ/zstd) | `z:zstd` | Core standard library: `std.math` (`@NoHeap @FixedLayout` `Vec2`, `Vec2i`, `Vec3`, `Vec4`, `Mat4`), `std.buffers` (`ByteBuffer`, `Float32Buffer`, `Uint32Buffer` with zero-copy FFI pointers), `std.collections` (`Map`, `Set`, `Iterable<T>`), `std.json` (`RawJson`), `std.string`, and `std.prelude` (`Releasable`, `Closeable`). |
+| [**ztest**](https://github.com/ProjectZenithZ/ztest) | `z:ztest` | `@Test` discovery, `Assert` assertions, and isolated VM test runner (used via `devDependencies`). |
 | [**zplatform**](https://github.com/ProjectZenithZ/zplatform) | `z:zplatform` | Cross-platform host capability abstractions (clock, filesystem, storage) for macOS, Windows, Linux, Android, and Web/WASM. |
 
-### Engine, Rendering & UI
+### GPU, Rendering, Engine & UI
 | Repository | Package | Description |
 | --- | --- | --- |
-| [**zrender**](https://github.com/ProjectZenithZ/zrender) | `z:zrender` | Rust + `wgpu` Scene v1 3D renderer, procedural JSON `model.json` compiler with canonical parameter deduplication, terrain/water exporter, and Z visual bindings. |
-| [**zengine**](https://github.com/ProjectZenithZ/zengine) | `z:zengine` | ECS `World` & `ComponentStore<T>` bindings, Rust physics (`z-physics`), live hot-reloading native runners, and cross-platform transparent `wry` WebView UI overlay (`WKWebView` / `WebView2` / `WebKitGTK`). |
-| [**zreact**](https://github.com/ProjectZenithZ/zreact) | `z:zreact` | Declarative React-style UI library in Z: `VNode`, `jsx` / `jsxFragment`, `createPortal`, hooks (`useState`, `useReducer`, `useEffect`, `useMemo`, `useCallback`, `useRef`, `useContext`, `EffectQueue`), recursive keyed `Reconciler.diff`, and WebView DOM host bridge. |
+| [**zwgpu**](https://github.com/ProjectZenithZ/zwgpu) | `z:zwgpu` | Pure-Z FFI bindings to `wgpu-native` v29 (`webgpu.h` C ABI): opaque handles, usage/format enums, ergonomic `GpuDevice`/`GpuQueue`/`GpuBuffer`/`GpuRenderPipeline` wrappers, macOS `CAMetalLayer` surface attachment, `Releasable`/`Closeable` GPU resource lifecycle, and RGBA readback. |
+| [**zwgsl**](https://github.com/ProjectZenithZ/zwgsl) | `z:zwgsl` | Standalone WGSL shader compiler plugin (`zwgsl-emit`) and annotation package (`@EmitWgsl`, `@Shader`, `@ShaderEntry`, `@Vertex`, `@Fragment`, `ShaderRef<T>`, `Texture2D`, `DepthTexture`, `Sampler`) that compiles Z-authored shaders to `.wgsl` and `manifest.json` during `z build`. |
+| [**zrender**](https://github.com/ProjectZenithZ/zrender) | `z:zrender` | 100% pure-Z 3D rendering package built on `zwgpu` and `zwgsl`: `ZRenderer`, `GpuMesh`, headless & macOS `CAMetalLayer` rendering, typed `ShaderRef<T>` pipeline caching, shadow passes, instanced world draws, pixel-art post-processing, ZMSH decoder, and procedural terrain/mesh builders. |
+| [**zengine**](https://github.com/ProjectZenithZ/zengine) | `z:zengine` | ECS `World` & `ComponentStore<T>` bindings, Rust physics (`z-physics`), pure-Z `engine.save`, macOS `ZWindow` + `WKWebView` shell, `@GameEntry` runner discovery, and live hot-reloading native runners. |
+| [**zreact**](https://github.com/ProjectZenithZ/zreact) | `z:zreact` | Declarative React-style UI library in Z: `VNode`, `jsx` / `jsxFragment`, `createPortal`, hooks (`useState`, `useReducer`, `useEffect`, `useMemo`, `useCallback`, `useRef`, `useContext`, `EffectQueue`), `ZReact.mount`/`update`, effectful `EventHandler` & `EventBinder`, pure-Z `.module.css` `CssModuleLoader` asset loader, recursive keyed `Reconciler.diff`, and WebView DOM host bridge. |
 
-### Developer & Agent Tooling
+### Developer, Benchmarking & Agent Tooling
 | Repository | Description |
 | --- | --- |
-| [**zjetbrains**](https://github.com/ProjectZenithZ/zjetbrains) | Official IntelliJ / JetBrains IDE plugin for `.z` — syntax & JSX tag highlighting, `z check` / `z lint` annotator, completion, navigation, and architecture graph (installable via `z ide install`). |
+| [**zjetbrains**](https://github.com/ProjectZenithZ/zjetbrains) | Official IntelliJ / JetBrains IDE plugin for `.z` — syntax & JSX highlighting, `compose` & `is`/`!is` support, Variable Usage Flow Tree overlay, Trace in Z gutter action & tool window, collapsible `compose` & enum default ghost inlays, `compilerPlugins` & annotation completions, `z check` / `z lint` annotator, navigation, and architecture graph (installable via `z ide install`). |
+| [**zbench**](https://github.com/ProjectZenithZ/zbench) | Shared cross-language benchmark framework comparing C (`-O3`), Rust (`-O`), Java, Z-Native (`--native` lib & `--exe`), and Z-Interp with output checksum verification, startup/p50/p95/RSS reporting, and automated `README.md` benchmark tables. |
 | [**zorg**](https://github.com/ProjectZenithZ/zorg) | Multi-agent coordination skill (`SKILL.md`), workflow rules, and Jira CLI helpers for Project Zenith. |
 
 ## How Everything Connects
 
-1. **Author in `.z` + `.module.css`:** Write deterministic simulation logic and JSX UI components in `.z` with scoped `.module.css` stylesheets (`z generate` emits typed `.z` CSS structs and `out/styles.css`).
-2. **Manage dependencies cleanly:** Packages declare versioned namespaced dependencies (`"z:zstd"`, `"z:zrender"`, `"z:zengine"`, `"z:zreact"`) cached in `~/.zenith/.cache/`, with optional gitignored `z-local.json` overrides for sibling local development.
-3. **Compile to Native ABI v2:** `z build z-package.json --out out/app --native` compiles Z directly to a native shared library with live hot-reloading (`F6`) inside `zengine`'s runner.
+1. **Author in `.z` + `.module.css`:** Write deterministic simulation logic, `@Shader` WGSL shaders (`zwgsl`), and JSX UI components (`zreact`) in `.z` with scoped `.module.css` stylesheets (`z generate` emits typed `.z` CSS structs and `out/styles.css`).
+2. **Manage dependencies cleanly:** Packages declare versioned namespaced dependencies (`"z:zstd"`, `"z:zwgpu"`, `"z:zwgsl"`, `"z:zrender"`, `"z:zengine"`, `"z:zreact"`) cached in `~/.zenith/.cache/`, with optional gitignored `z-local.json` overrides for sibling local development.
+3. **Compile to Native ABI v2 or Standalone Executables:** `z build z-package.json --out out/app --native` compiles Z to a native shared library with live hot-reloading (`F6`) inside `zengine`'s runner, while `--exe` (and `--release` for `-O2`) builds standalone native executables and triggers configured `compilerPlugins` (such as `zwgsl-emit`).
 
 See the full [**Z Language Reference**](https://github.com/ProjectZenithZ/zlang/blob/main/docs/LANGUAGE_REFERENCE.md) to get started.
