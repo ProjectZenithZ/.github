@@ -12,8 +12,9 @@ flowchart TD
     zplatform["zplatform (z:zplatform)\nHost Capabilities"]
     zwgpu["zwgpu (z:zwgpu)\nPure-Z WebGPU / wgpu-native FFI"]
     zwgsl["zwgsl (z:zwgsl)\nZ-to-WGSL Shader Compiler Plugin"]
+    zwindow["zwindow (z:zwindow)\nCross-Platform Window, Gestures & WebView HUD"]
     zrender["zrender (z:zrender)\nPure-Z 3D Renderer & Procedural Meshes"]
-    zengine["zengine (z:zengine)\nECS • Physics • ZWindow & Native Runners"]
+    zengine["zengine (z:zengine)\nECS • Physics • SaveStore & Native Runners"]
     zreact["zreact (z:zreact)\nReact-Style JSX UI, Hooks & Reconciler"]
     zjetbrains["zjetbrains\nIntelliJ / JetBrains IDE Plugin"]
     zbench["zbench\nCross-Language Benchmark Suite"]
@@ -28,8 +29,10 @@ flowchart TD
     zlang -.-> zbench
 
     zstd --> zwgpu
+    zstd --> zwindow
     zstd --> zengine
     zplatform --> zengine
+    zwindow --> zrender
     zwgpu --> zrender
     zwgsl --> zrender
     zengine --> zrender
@@ -44,8 +47,8 @@ flowchart TD
 ### Language & Core Packages
 | Repository | Package | Description |
 | --- | --- | --- |
-| [**zlang**](https://github.com/ProjectZenithZ/zlang) | `z` CLI | Lexer, parser (library-agnostic JSX, `compose` methods, `is`/`!is` type tests, `.module.css`/`.json` asset loaders), typechecker, Core IR, flow-narrowing VM, Native ABI v2 C99 backend (`hs2_cow` refcount Copy-on-Write, standalone `--exe` / `--release` builds, `@library` / `c:<lib>:<symbol>` C FFI, `@NoHeap`/`@FixedLayout`, `compilerPlugins`), linter, and package manager. |
-| [**zstd**](https://github.com/ProjectZenithZ/zstd) | `z:zstd` | Core standard library: `std.math` (`@NoHeap @FixedLayout` `Vec2`, `Vec2i`, `Vec3`, `Vec4`, `Mat4`), `std.buffers` (`ByteBuffer`, `Float32Buffer`, `Uint32Buffer` with zero-copy FFI pointers), `std.collections` (`Map`, `Set`, `Iterable<T>`), `std.json` (`RawJson`), `std.string`, and `std.prelude` (`Releasable`, `Closeable`). |
+| [**zlang**](https://github.com/ProjectZenithZ/zlang) | `z` CLI | Lexer, parser (importable hygienic `control` constructs & `loop`, interface inheritance `interface Child : Parent`, `with context(mut T)`, `@platform(...)`, library-agnostic JSX, `compose` methods, `is`/`!is` type tests, `.module.css`/`.json` asset loaders), typechecker, Core IR, flow-narrowing VM, Native ABI v2 C99 backend (`hs2_cow` refcount Copy-on-Write, standalone `--exe` / `--release` / `--tree-shake` / `--wasm --wasm-html` builds, `@library` / `c:<lib>:<symbol>` C FFI, `@NoHeap`/`@FixedLayout`, `compilerPlugins`), parallel `z lint` / `z lint --fix` + `z format` (34 documented rules), and package manager. |
+| [**zstd**](https://github.com/ProjectZenithZ/zstd) | `z:zstd` | Core standard library: `std.control` (`unless ... else`, `when`, `repeat`, `until`), `std.math` (`@NoHeap @FixedLayout` `Vec2`, `Vec2i`, `Vec3`, `Vec4`, `Mat4`), `std.buffers` (`ByteBuffer`, `Float32Buffer`, `Uint32Buffer` with zero-copy FFI pointers), `std.collections` (`Map`, `Set`, `Iterable<T>`), `std.json` (`RawJson`), `std.string`, and `std.prelude` (`Releasable`, `Closeable`). |
 | [**ztest**](https://github.com/ProjectZenithZ/ztest) | `z:ztest` | `@Test` discovery, `Assert` assertions, and isolated VM test runner (used via `devDependencies`). |
 | [**zplatform**](https://github.com/ProjectZenithZ/zplatform) | `z:zplatform` | Cross-platform host capability abstractions (clock, filesystem, storage) for macOS, Windows, Linux, Android, and Web/WASM. |
 
@@ -54,8 +57,9 @@ flowchart TD
 | --- | --- | --- |
 | [**zwgpu**](https://github.com/ProjectZenithZ/zwgpu) | `z:zwgpu` | Pure-Z FFI bindings to `wgpu-native` v29 (`webgpu.h` C ABI): opaque handles, usage/format enums, ergonomic `GpuDevice`/`GpuQueue`/`GpuBuffer`/`GpuRenderPipeline` wrappers, macOS `CAMetalLayer` surface attachment, `Releasable`/`Closeable` GPU resource lifecycle, and RGBA readback. |
 | [**zwgsl**](https://github.com/ProjectZenithZ/zwgsl) | `z:zwgsl` | Standalone WGSL shader compiler plugin (`zwgsl-emit`) and annotation package (`@EmitWgsl`, `@Shader`, `@ShaderEntry`, `@Vertex`, `@Fragment`, `ShaderRef<T>`, `Texture2D`, `DepthTexture`, `Sampler`) that compiles Z-authored shaders to `.wgsl` and `manifest.json` during `z build`. |
-| [**zrender**](https://github.com/ProjectZenithZ/zrender) | `z:zrender` | 100% pure-Z 3D rendering package built on `zwgpu` and `zwgsl`: `ZRenderer`, `GpuMesh`, headless & macOS `CAMetalLayer` rendering, typed `ShaderRef<T>` pipeline caching, shadow passes, instanced world draws, pixel-art post-processing, ZMSH decoder, and procedural terrain/mesh builders. |
-| [**zengine**](https://github.com/ProjectZenithZ/zengine) | `z:zengine` | ECS `World` & `ComponentStore<T>` bindings, Rust physics (`z-physics`), pure-Z `engine.save`, macOS `ZWindow` + `WKWebView` shell, `@GameEntry` runner discovery, and live hot-reloading native runners. |
+| [**zwindow**](https://github.com/ProjectZenithZ/zwindow) | `z:zwindow` | Cross-platform native windowing (`macos`, `wasm`, `android`): `ZWindow`, trackpad/touch gestures (`scrollX`, `scrollY`, `magnify`, `rotate`), `WKWebView` HUD overlay, macOS menu bar, and desktop/live wallpaper mode. |
+| [**zrender**](https://github.com/ProjectZenithZ/zrender) | `z:zrender` | 100% pure-Z 3D rendering package built on `zwgpu` and `zwgsl`: `ZRenderer`, `GpuMesh`, headless & macOS `CAMetalLayer` / Android Vulkan rendering, typed `ShaderRef<T>` pipeline caching, shadow passes, instanced world draws, pixel-art post-processing, ZMSH decoder, and procedural terrain/mesh builders. |
+| [**zengine**](https://github.com/ProjectZenithZ/zengine) | `z:zengine` | ECS `World` & `ComponentStore<T>` bindings, Rust physics (`z-physics`), pure-Z `engine.storage.SaveStore`, macOS & Android (`arm64-v8a` APK + `VillageWallpaperService` live wallpaper) native hosts, `@GameEntry` runner discovery, and live hot-reloading runners. |
 | [**zreact**](https://github.com/ProjectZenithZ/zreact) | `z:zreact` | Declarative React-style UI library in Z: `VNode`, `jsx` / `jsxFragment`, `createPortal`, hooks (`useState`, `useReducer`, `useEffect`, `useMemo`, `useCallback`, `useRef`, `useContext`, `EffectQueue`), `ZReact.mount`/`update`, effectful `EventHandler` & `EventBinder`, pure-Z `.module.css` `CssModuleLoader` asset loader, recursive keyed `Reconciler.diff`, and WebView DOM host bridge. |
 
 ### Developer, Benchmarking & Agent Tooling
