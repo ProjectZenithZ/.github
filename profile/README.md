@@ -6,8 +6,9 @@
 
 ```mermaid
 flowchart TD
-    zlang["zlang\nCompiler • Core IR • VM • Native ABI v2 & Exe • CLI"]
+    zlang["zlang\nCompiler • Core IR • VM • Native ABI v2 & Exe • ZSON • CLI"]
     zstd["zstd (z:zstd)\nStandard Library • Math • Zero-Copy Buffers"]
+    zson["zson (z:zson)\nOptional Runtime ZSON Evaluator"]
     ztest["ztest (z:ztest)\nTesting Framework"]
     zplatform["zplatform (z:zplatform)\nHost Capabilities"]
     zwgpu["zwgpu (z:zwgpu)\nPure-Z WebGPU / wgpu-native FFI"]
@@ -22,6 +23,7 @@ flowchart TD
     app["Games & Applications (e.g. Hearthside)"]
 
     zlang --> zstd
+    zlang --> zson
     zlang --> ztest
     zlang --> zplatform
     zlang --> zwgsl
@@ -47,8 +49,9 @@ flowchart TD
 ### Language & Core Packages
 | Repository | Package | Description |
 | --- | --- | --- |
-| [**zlang**](https://github.com/ProjectZenithZ/zlang) | `z` CLI | Lexer, parser (importable hygienic `control` constructs & `loop`, interface inheritance `interface Child : Parent`, `with context(mut T)`, `@platform(...)`, library-agnostic JSX, `compose` methods, `is`/`!is` type tests, `.module.css`/`.json` asset loaders), typechecker, Core IR, flow-narrowing VM, Native ABI v2 C99 backend (`hs2_cow` refcount Copy-on-Write, standalone `--exe` / `--release` / `--tree-shake` / `--wasm --wasm-html` builds, `@library` / `c:<lib>:<symbol>` C FFI, `@NoHeap`/`@FixedLayout`, `compilerPlugins`), parallel `z lint` / `z lint --fix` + `z format` (34 documented rules), and package manager. |
-| [**zstd**](https://github.com/ProjectZenithZ/zstd) | `z:zstd` | Core standard library: `std.control` (`unless ... else`, `when`, `repeat`, `until`), `std.math` (`@NoHeap @FixedLayout` `Vec2`, `Vec2i`, `Vec3`, `Vec4`, `Mat4`), `std.buffers` (`ByteBuffer`, `Float32Buffer`, `Uint32Buffer` with zero-copy FFI pointers), `std.collections` (`Map`, `Set`, `Iterable<T>`), `std.json` (`RawJson`), `std.string`, and `std.prelude` (`Releasable`, `Closeable`). |
+| [**zlang**](https://github.com/ProjectZenithZ/zlang) | `z` CLI | Lexer, parser (importable hygienic `control` constructs & `loop`, interface inheritance `interface Child : Parent`, collection `if`/`for` builders, array/struct/variadic `...` spread + `without`, `import [dynamic] data`, **ZSON** `.zson` data language + `z zson` / `z eval`, `with context(mut T)`, `@platform(...)`, library-agnostic JSX, `compose` methods, `is`/`!is` type tests, `.module.css`/`.json` asset loaders), typechecker, Core IR, flow-narrowing VM, Native ABI v2 C99 backend (`hs2_cow` refcount Copy-on-Write, standalone `--exe` / `--release` / `--tree-shake` / `--wasm --wasm-html` builds, `@library` / `c:<lib>:<symbol>` C FFI, `@NoHeap`/`@FixedLayout`, `compilerPlugins`), parallel `z lint` / `z lint --fix` + `z format` (34 documented rules), and package manager. |
+| [**zstd**](https://github.com/ProjectZenithZ/zstd) | `z:zstd` | Core standard library: `std.control` (`unless ... else`, `when`, `repeat`, `until`), `std.math` (`@NoHeap @FixedLayout` `Vec2`, `Vec2i`, `Vec3`, `Vec4`, `Mat4`), `std.buffers` (`ByteBuffer`, `Float32Buffer`, `Uint32Buffer` with zero-copy FFI pointers), `std.collections` (`Map`, `Set`, `Iterable<T>`), `std.json` (`RawJson`, `JsonAssetLoader`), `std.string`, and `std.prelude` (`Releasable`, `Closeable`). |
+| [**zson**](https://github.com/ProjectZenithZ/zson) | `z:zson` | Optional runtime ZSON evaluator package (`evalFile`, `evalSource`) for `import dynamic data` on `.zson` files and runtime evaluation without bloating `zstd`. |
 | [**ztest**](https://github.com/ProjectZenithZ/ztest) | `z:ztest` | `@Test` discovery, `Assert` assertions, and isolated VM test runner (used via `devDependencies`). |
 | [**zplatform**](https://github.com/ProjectZenithZ/zplatform) | `z:zplatform` | Cross-platform host capability abstractions (clock, filesystem, storage) for macOS, Windows, Linux, Android, and Web/WASM. |
 
@@ -65,7 +68,7 @@ flowchart TD
 ### Developer, Benchmarking & Agent Tooling
 | Repository | Description |
 | --- | --- |
-| [**zjetbrains**](https://github.com/ProjectZenithZ/zjetbrains) | Official IntelliJ / JetBrains IDE plugin for `.z` — syntax & JSX highlighting, `compose` & `is`/`!is` support, Variable Usage Flow Tree overlay, Trace in Z gutter action & tool window, collapsible `compose` & enum default ghost inlays, `compilerPlugins` & annotation completions, `z check` / `z lint` annotator, navigation, and architecture graph (installable via `z ide install`). |
+| [**zjetbrains**](https://github.com/ProjectZenithZ/zjetbrains) | Official IntelliJ / JetBrains IDE plugin for `.z` and `.zson` — syntax & JSX highlighting, `control` auto-import & PSI support, `ZSON Preview` tool window with live parameter inputs, `compose` & `is`/`!is` support, Variable Usage Flow Tree overlay, Trace in Z gutter action & tool window, collapsible `compose` & enum default ghost inlays, `compilerPlugins` & annotation completions, `z check` / `z lint` annotator, navigation, and architecture graph (installable via `z ide install`). |
 | [**zbench**](https://github.com/ProjectZenithZ/zbench) | Shared cross-language benchmark framework comparing C (`-O3`), Rust (`-O`), Java, Z-Native (`--native` lib & `--exe`), and Z-Interp with output checksum verification, startup/p50/p95/RSS reporting, and automated `README.md` benchmark tables. |
 | [**zorg**](https://github.com/ProjectZenithZ/zorg) | Multi-agent coordination skill (`SKILL.md`), workflow rules, and Jira CLI helpers for Project Zenith. |
 
