@@ -1,59 +1,95 @@
 # Project Zenith
 
-**Project Zenith** is the home of **Z** (`.z`) — a statically typed, immutable-by-default compiled language and pure-Z native game, GPU rendering, and declarative UI stack built for deterministic simulation, high-performance graphics, and modern UI.
+**Project Zenith** is the home of **Z** (`.z`) — a statically typed, immutable-by-default compiled language and pure-Z native ecosystem for **ML/deep learning, audio DSP, GPU rendering, declarative web/native UI, and deterministic simulation**.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    zlang["zlang\nCompiler • Core IR • VM • Native ABI v2 & Exe • ZSON • CLI"]
-    zstd["zstd (z:zstd)\nStandard Library • Math • Zero-Copy Buffers"]
-    zson["zson (z:zson)\nZSON Evaluator & Pure-Z JSON Codec"]
-    zcodec["zcodec (z:zcodec)\nURL Query • Forms • HTTP Headers"]
-    znet["znet (z:znet)\nTCP • UDP • DNS • WASM WebSocket"]
-    ztls["ztls (z:ztls)\nTLS 1.3/1.2 (rustls + Mozilla Roots)"]
-    zhttp["zhttp (z:zhttp)\nAxios-Style HTTP/1.1 & WASM fetch()"]
-    ztest["ztest (z:ztest)\nTesting Framework"]
-    zplatform["zplatform (z:zplatform)\nHost Capabilities"]
-    zwgpu["zwgpu (z:zwgpu)\nPure-Z WebGPU / wgpu-native FFI"]
-    zwgsl["zwgsl (z:zwgsl)\nZ-to-WGSL Shader Compiler Plugin"]
-    zwindow["zwindow (z:zwindow)\nCross-Platform Window, Gestures & WebView HUD"]
-    zrender["zrender (z:zrender)\nPure-Z 3D Renderer & Procedural Meshes"]
-    zengine["zengine (z:zengine)\nECS • Physics • SaveStore & Native Runners"]
-    zreact["zreact (z:zreact)\nReact-Style JSX UI, Hooks & Reconciler"]
-    zjetbrains["zjetbrains\nIntelliJ / JetBrains IDE Plugin"]
-    zbench["zbench\nCross-Language Benchmark Suite"]
-    zorg["zorg\nMulti-Agent & Jira Coordination Skill"]
-    app["Games & Applications (e.g. Hearthside)"]
+    subgraph Core["Language & Core"]
+        zlang["zlang\nCompiler • Core IR • VM • Native ABI v2 (macOS/Linux/Win/WASM) • Linter"]
+        zstd["zstd\nStandard Library • Math • Zero-Copy Buffers"]
+        zson["zson\nZSON Evaluator & JSON Codec"]
+        zcommand["zcommand\nCLI Flags, Subcommands & Help"]
+        ztest["ztest\nTesting Framework"]
+        zplatform["zplatform\nHost Capabilities"]
+    end
+
+    subgraph GPU["GPU & Compute Backends"]
+        zwgpu["zwgpu\nWebGPU / Metal / Vulkan / DX12 FFI + Buffer Pool"]
+        zwgsl["zwgsl\nZ-to-WGSL Shader Compiler Plugin"]
+        zcuda["zcuda\nCUDA 12.6 + cuBLAS Tensor Core Backend (sm_86)"]
+    end
+
+    subgraph ML["ML, Deep Learning & Audio"]
+        ztensor["ztensor\nUnified CPU/GPU Tensor • 50+ FP32/FP16 WGSL Kernels"]
+        ztorch["ztorch\nPure-Z DAG Autograd • nn • AdamW • SafeTensors • GGUF"]
+        zonnx["zonnx\nPure-Z ONNX Runtime & Graph Executor"]
+        zfft["zfft\nPure-Z & GPU STFT / iSTFT"]
+        zaudio["zaudio\nNative & Web Audio I/O • WAV/MP3"]
+    end
+
+    subgraph UI["Engine, Rendering & Web UI"]
+        zwindow["zwindow\nCross-Platform Window & WebView"]
+        zrender["zrender\nPure-Z 3D Renderer & Procedural Meshes"]
+        zengine["zengine\nECS • Physics • SaveStore & Runners"]
+        zreact["zreact\nJSX Runtime, Hooks & Reconciler"]
+        zweb["zweb\nWASM DOM Host, Web Workers & Cache"]
+        zcss["zcss\nScoped CSS Modules"]
+    end
+
+    subgraph Net["Networking"]
+        zcodec["zcodec\nURL • Forms • Headers"]
+        znet["znet\nTCP • UDP • DNS • WS"]
+        ztls["ztls\nTLS 1.3 (rustls)"]
+        zhttp["zhttp\nHTTP/1.1 & fetch()"]
+    end
+
+    subgraph Apps["Applications & Models"]
+        zemucs["zemucs & zemucs_web (Layer)\nHTDemucs v4 Stem Separation (Native & Browser)"]
+        zmrt3["zmrt3\nMagenta RT 3 (T25 / T35 Dual-Pyramid) in Z"]
+        games["Games & Apps (e.g. Hearthside)"]
+    end
 
     zlang --> zstd
     zlang --> zson
     zlang --> ztest
-    zlang --> zplatform
     zlang --> zwgsl
-    zlang -.-> zjetbrains
-    zlang -.-> zbench
-
+    zstd --> zcommand
     zstd --> zwgpu
-    zstd --> zwindow
-    zstd --> zengine
-    zplatform --> zengine
-    zwindow --> zrender
+    zstd --> zcuda
+    zstd --> zfft
+    zstd --> zaudio
+
+    zwgpu --> ztensor
+    zwgsl --> ztensor
+    ztensor --> ztorch
+    zwgpu --> ztorch
+    zwgsl --> ztorch
+    zcuda -.-> ztorch
+    ztensor --> zonnx
+
+    zonnx --> zemucs
+    zfft --> zemucs
+    zaudio --> zemucs
+    zreact --> zemucs
+    zweb --> zemucs
+
+    ztorch --> zmrt3
+    zcommand --> zmrt3
+    zcuda -.-> zmrt3
+
     zwgpu --> zrender
     zwgsl --> zrender
+    zwindow --> zrender
     zengine --> zrender
-
-    zstd --> zcodec
-    zstd --> znet
-    znet --> ztls
-    zson --> zhttp
+    zrender --> games
+    zreact --> games
+    zweb --> games
+    zcss --> zreact
+    znet --> ztls --> zhttp --> games
     zcodec --> zhttp
-    znet --> zhttp
-    ztls --> zhttp
-    zhttp --> app
-    zrender --> app
-    zengine --> app
-    zreact --> app
+    zson --> zhttp
 ```
 
 ## Repositories
@@ -61,41 +97,41 @@ flowchart TD
 ### Language & Core Packages
 | Repository | Package | Description |
 | --- | --- | --- |
-| [**zlang**](https://github.com/ProjectZenithZ/zlang) | `z` CLI | Lexer, parser (importable hygienic `control` constructs & `loop`, interface inheritance `interface Child : Parent`, collection `if`/`for` builders, array/struct/variadic `...` spread + `without`, `import [dynamic] data` + `import data table` with content-addressed sub-value interning, **ZSON** `.zson` data language + `z zson` / `z eval`, `with context(mut T)`, `@platform(...)`, library-agnostic JSX, `compose` methods, `is`/`!is` type tests, `.module.css`/`.json` asset loaders), typechecker, Core IR, flow-narrowing VM, Native ABI v2 C99 backend (`hs2_cow` refcount Copy-on-Write, standalone `--exe` / `--release` / `--tree-shake` / `--wasm --wasm-html` builds, native AOT `Json.parse<T>` / `Json.stringify`, `@library` / `c:<lib>:<symbol>` C FFI, `@NoHeap`/`@FixedLayout`, `compilerPlugins`), parallel `z lint` / `z lint --fix` + `z format` (34 documented rules), and package manager. |
-| [**zstd**](https://github.com/ProjectZenithZ/zstd) | `z:zstd` | Core standard library: `std.control` (`unless ... else`, `when`, `repeat`, `until`), `std.math` (`@NoHeap @FixedLayout` `Vec2`, `Vec2i`, `Vec3`, `Vec4`, `Mat4`), `std.buffers` (`ByteBuffer`, `Float32Buffer`, `Uint32Buffer` with zero-copy FFI pointers), `std.collections` (`Map`, `Set`, `Iterable<T>`), `std.json` (`RawJson`, `JsonAssetLoader`), `std.string`, and `std.prelude` (`Releasable`, `Closeable`). |
-| [**zson**](https://github.com/ProjectZenithZ/zson) | `z:zson` | Runtime ZSON evaluator (`evalFile`, `evalSource`) for `import dynamic data` on `.zson` files, plus pure-Z JSON codec (`zson.json`: `JsonValue`, `Json.parseValue`, `Json.encodeValue`, `Json.escapeString`, `JsonResult<T>`). |
-| [**ztest**](https://github.com/ProjectZenithZ/ztest) | `z:ztest` | `@Test` discovery, `Assert` assertions, and isolated VM test runner (used via `devDependencies`). |
-| [**zplatform**](https://github.com/ProjectZenithZ/zplatform) | `z:zplatform` | Cross-platform host capability abstractions (clock, filesystem, storage) for macOS, Windows, Linux, Android, and Web/WASM. |
+| [**zlang**](https://github.com/ProjectZenithZ/zlang) | `z` CLI | Lexer, parser (hygienic `control` constructs, `infix` operators, implicit `this.`, compile-time field unrolling `collectFields`/`mapFields`/`mapFieldsWithPath`, `jsxRuntime`, `style={{ ... }}`, `className={[...]}`, ZSON, `.module.css`/`.json` asset loaders), typechecker, Core IR, VM (`z test` + `z.reflect`), Native ABI v2 C99 backend (`hs2_cow` Copy-on-Write, `--exe`/`--release`/`--wasm`, macOS/Linux/Windows `z.exe`), `compilerPlugins`, and `z lint` / `z lint --fix` (including `no-unnecessary-this`, `no-unnecessary-jsx-parens`, `wrap-imports`). |
+| [**zstd**](https://github.com/ProjectZenithZ/zstd) | `z:zstd` | Core standard library: `std.control`, `std.math` (`Vec2`/`Vec3`/`Vec4`/`Mat4`), `std.buffers` (`ByteBuffer`, `Float32Buffer`, `Uint32Buffer`), `std.collections` (`Map`, `Set`), `std.fs`, `std.json`, `std.strings`, and `std.prelude`. |
+| [**zcommand**](https://github.com/ProjectZenithZ/zcommand) | `z:zcommand` | Pure-Z CLI & argument parser: typed flags (`string`, `int`, `float`, `bool`, short flags, `--flag=value`), subcommands, required-flag validation, and auto-generated `--help`. |
+| [**zson**](https://github.com/ProjectZenithZ/zson) | `z:zson` | Runtime ZSON evaluator (`evalFile`, `evalSource`) and pure-Z JSON codec (`JsonValue`, `Json.parseValue`, `Json.encodeValue`). |
+| [**ztest**](https://github.com/ProjectZenithZ/ztest) | `z:ztest` | `@Test` discovery, assertions (`assertEq`, `assertApproxEq`, `assertTrue`), and isolated VM test runner. |
+| [**zplatform**](https://github.com/ProjectZenithZ/zplatform) | `z:zplatform` | Cross-platform host capability abstractions (archived). |
 
-### Networking & Wire Codecs
+### ML, Deep Learning & Audio
 | Repository | Package | Description |
 | --- | --- | --- |
-| [**zcodec**](https://github.com/ProjectZenithZ/zcodec) | `z:zcodec` | Pure-Z encoding & wire-format toolkit (`macos`, `linux`, `windows`, `android`, `wasm`): RFC 3986 `Query` percent-encode/decode, `Form` (`urlencoded` & `multipart/form-data`), and case-insensitive HTTP `Headers` (`toWireString` / `parseWire`). |
-| [**znet**](https://github.com/ProjectZenithZ/znet) | `z:znet` | Cross-platform transport layer: zero-dependency native TCP (`TcpStream`, `TcpListener`), UDP (`UdpSocket`), and DNS (`Dns.resolve`) for macOS/Linux/Windows/Android, plus auto-bundled Emscripten `EM_JS` `WebSocket` (`znet.ws`) for WASM. |
-| [**ztls**](https://github.com/ProjectZenithZ/ztls) | `z:ztls` | TLS 1.3 / 1.2 client stream (`TlsStream`) powered by `rustls` + bundled Mozilla root CAs (`webpki-roots`) for uniform HTTPS across macOS, Linux, Windows, and Android. |
-| [**zhttp**](https://github.com/ProjectZenithZ/zhttp) | `z:zhttp` | Axios-style HTTP/1.1 client (`HttpClient`, `Url.parse`, `HttpWire`, `get`/`post`/`put`/`patch`/`delete`/`getJson`/`postJson`) over `znet` + `ztls` on native/Android and auto-bundled Emscripten `EM_JS` `fetch()` on WASM. |
+| [**ztensor**](https://github.com/ProjectZenithZ/ztensor) | `z:ztensor` | Unified CPU/GPU `Tensor` (`Device`, `DType`, nullable `meta`) and 50+ FP32/FP16 WGSL compute shaders (`matmul`, `conv1d`/`conv2d`, `convTranspose`, `groupNorm`, `layerNorm`, `gelu`, `softmax`, fused `Conv+GLU`). |
+| [**ztorch**](https://github.com/ProjectZenithZ/ztorch) | `z:ztorch` | Pure-Z deep learning framework layered on `ztensor`: zero-`Tape` Pure Z DAG autograd, `infix` `dot`/`sdot`, `conv1d`/`sdpa`/`klDiv` backward, `nn` (`Linear`, `Embedding`, `LayerNorm`, `RMSNorm`, `GRUCell`, `ResBlock`, zero-codegen `initModule`/`moduleParams`/`moduleApply`), `optim` (`AdamW`, `clipGradNorm`, `warmupCosineLr`), native `.safetensors` & `GGUF` (`F32`/`F16`/`Q4_K`/`Q6_K`) I/O, and WebGPU/Metal `GpuEngine` + `GpuBackward`. |
+| [**zcuda**](https://github.com/ProjectZenithZ/zcuda) | `z:zcuda` | CUDA 12.6 + cuBLAS (`sm_86` TF32 Tensor Cores) native backend with `cudaMallocAsync`/`cudaFreeAsync` caching pool, step-scoped temp arena (`zcuda_step_begin`/`end`), and fused GPU `AdamW`, `GELU`, `SiLU`, and `Softmax` kernels. |
+| [**zonnx**](https://github.com/ProjectZenithZ/zonnx) | `z:zonnx` | Pure-Z ONNX graph executor with runtime GPU buffer lifetime tracking, in-place ops, and FP16 fusion. |
+| [**zfft**](https://github.com/ProjectZenithZ/zfft) | `z:zfft` | Pure-Z & GPU FFT/iFFT and STFT/iSTFT signal processing. |
+| [**zaudio**](https://github.com/ProjectZenithZ/zaudio) | `z:zaudio` | Cross-platform audio I/O (native WAV/MP3 + browser Web Audio API with sample-aligned playback and atomic worker buffers). |
 
-### GPU, Rendering, Engine & UI
+### GPU, Rendering, Engine & Web UI
 | Repository | Package | Description |
 | --- | --- | --- |
-| [**zwgpu**](https://github.com/ProjectZenithZ/zwgpu) | `z:zwgpu` | Pure-Z FFI bindings to `wgpu-native` v29 (`webgpu.h` C ABI): opaque handles, usage/format enums, ergonomic `GpuDevice`/`GpuQueue`/`GpuBuffer`/`GpuRenderPipeline` wrappers, macOS `CAMetalLayer` surface attachment, `Releasable`/`Closeable` GPU resource lifecycle, and RGBA readback. |
-| [**zwgsl**](https://github.com/ProjectZenithZ/zwgsl) | `z:zwgsl` | Standalone WGSL shader compiler plugin (`zwgsl-emit`) and annotation package (`@EmitWgsl`, `@Shader`, `@ShaderEntry`, `@Vertex`, `@Fragment`, `ShaderRef<T>`, `Texture2D`, `DepthTexture`, `Sampler`) that compiles Z-authored shaders to `.wgsl` and `manifest.json` during `z build`. |
-| [**zwindow**](https://github.com/ProjectZenithZ/zwindow) | `z:zwindow` | Cross-platform native windowing (`macos`, `wasm`, `android`): `ZWindow`, trackpad/touch gestures (`scrollX`, `scrollY`, `magnify`, `rotate`), `WKWebView` HUD overlay, macOS menu bar, and desktop/live wallpaper mode. |
-| [**zrender**](https://github.com/ProjectZenithZ/zrender) | `z:zrender` | 100% pure-Z 3D rendering package built on `zwgpu` and `zwgsl`: `ZRenderer`, `GpuMesh`, headless & macOS `CAMetalLayer` / Android Vulkan rendering, typed `ShaderRef<T>` pipeline caching, shadow passes, instanced world draws, pixel-art post-processing, ZMSH decoder, and procedural terrain/mesh builders. |
-| [**zengine**](https://github.com/ProjectZenithZ/zengine) | `z:zengine` | ECS `World` & `ComponentStore<T>` bindings, Rust physics (`z-physics`), pure-Z `engine.storage.SaveStore`, macOS & Android (`arm64-v8a` APK + `VillageWallpaperService` live wallpaper) native hosts, `@GameEntry` runner discovery, and live hot-reloading runners. |
-| [**zreact**](https://github.com/ProjectZenithZ/zreact) | `z:zreact` | Declarative React-style UI library in Z: `VNode`, `jsx` / `jsxFragment`, `createPortal`, hooks (`useState`, `useReducer`, `useEffect`, `useMemo`, `useCallback`, `useRef`, `useContext`, `EffectQueue`), `ZReact.mount`/`update`, effectful `EventHandler` & `EventBinder`, pure-Z `.module.css` `CssModuleLoader` asset loader, recursive keyed `Reconciler.diff`, and WebView DOM host bridge. |
+| [**zwgpu**](https://github.com/ProjectZenithZ/zwgpu) | `z:zwgpu` | Pure-Z FFI bindings to `wgpu-native` v29 (Metal/Vulkan/DX12/WebGPU) with 2-generation deferred buffer destroy ring, 256 MB VRAM pool, batched dispatch, and double-buffered queue pacing. |
+| [**zwgsl**](https://github.com/ProjectZenithZ/zwgsl) | `z:zwgsl` | Standalone Z-to-WGSL shader compiler plugin (`zwgsl-emit`) for `@EmitWgsl`, `@Compute`, `@Vertex`, `@Fragment`, and `@FusableKernel`. |
+| [**zwindow**](https://github.com/ProjectZenithZ/zwindow) | `z:zwindow` | Cross-platform native windowing (`macos`, `wasm`, `android`), gestures, and `WKWebView` HUD overlay. |
+| [**zrender**](https://github.com/ProjectZenithZ/zrender) | `z:zrender` | 100% pure-Z 3D renderer built on `zwgpu` and `zwgsl`. |
+| [**zengine**](https://github.com/ProjectZenithZ/zengine) | `z:zengine` | ECS `World`, Rust physics, `SaveStore`, and macOS/Android hot-reloading runners. |
+| [**zreact**](https://github.com/ProjectZenithZ/zreact) | `z:zreact` | React-style JSX runtime (`jsxRuntime: "zreact"`), hooks, keyed reconciler, `style={{ ... }}`, and `className={[...]}`. |
+| [**zweb**](https://github.com/ProjectZenithZ/zweb) | `z:zweb` | WASM DOM host bridge, Web Workers, `WebCache`, and `<title>` hoisting. |
+| [**zcss**](https://github.com/ProjectZenithZ/zcss) | `z:zcss` | Scoped `.module.css` compiler plugin emitting typed `.z` structs and bundled `out/styles.css`. |
 
-### Developer, Benchmarking & Agent Tooling
+### Networking & Applications
 | Repository | Description |
 | --- | --- |
-| [**zjetbrains**](https://github.com/ProjectZenithZ/zjetbrains) | Official IntelliJ / JetBrains IDE plugin for `.z` and `.zson` — syntax & JSX highlighting, `control` auto-import & PSI support, `ZSON Preview` tool window with live parameter inputs, `compose` & `is`/`!is` support, Variable Usage Flow Tree overlay, Trace in Z gutter action & tool window, collapsible `compose` & enum default ghost inlays, `compilerPlugins` & annotation completions, `z check` / `z lint` annotator, navigation, and architecture graph (installable via `z ide install`). |
-| [**zbench**](https://github.com/ProjectZenithZ/zbench) | Shared cross-language benchmark framework comparing C (`-O3`), Rust (`-O`), Java, Z-Native (`--native` lib & `--exe`), and Z-Interp with output checksum verification, startup/p50/p95/RSS reporting, and automated `README.md` benchmark tables. |
-| [**zorg**](https://github.com/ProjectZenithZ/zorg) | Multi-agent coordination skill (`SKILL.md`), workflow rules, and Jira CLI helpers for Project Zenith. |
-
-## How Everything Connects
-
-1. **Author in `.z` + `.module.css`:** Write deterministic simulation logic, `@Shader` WGSL shaders (`zwgsl`), and JSX UI components (`zreact`) in `.z` with scoped `.module.css` stylesheets (`z generate` emits typed `.z` CSS structs and `out/styles.css`).
-2. **Manage dependencies cleanly:** Packages declare versioned namespaced dependencies (`"z:zstd"`, `"z:zwgpu"`, `"z:zwgsl"`, `"z:zrender"`, `"z:zengine"`, `"z:zreact"`) cached in `~/.zenith/.cache/`, with optional gitignored `z-local.json` overrides for sibling local development.
-3. **Compile to Native ABI v2 or Standalone Executables:** `z build z-package.json --out out/app --native` compiles Z to a native shared library with live hot-reloading (`F6`) inside `zengine`'s runner, while `--exe` (and `--release` for `-O2`) builds standalone native executables and triggers configured `compilerPlugins` (such as `zwgsl-emit`).
+| [**zcodec**](https://github.com/ProjectZenithZ/zcodec) / [**znet**](https://github.com/ProjectZenithZ/znet) / [**ztls**](https://github.com/ProjectZenithZ/ztls) / [**zhttp**](https://github.com/ProjectZenithZ/zhttp) | Pure-Z URL/Form/Headers codecs, TCP/UDP/DNS/WebSocket transport, `rustls` TLS 1.3, and Axios-style HTTP/1.1 + WASM `fetch()`. |
+| [**zemucs**](https://github.com/ProjectZenithZ/zemucs) & [**zemucs_web**](https://github.com/ProjectZenithZ/zemucs_web) | Native & browser (Layer) HTDemucs v4 4-stem audio separation in pure Z + WebGPU (`1.18 s` warm wall time on Apple Silicon). |
+| [**zmrt3**](https://github.com/ProjectZenithZ/zmrt3) | Magenta RT 3 (`T25Mem3`, `T35` Dual-Pyramid, `Mrt3Base` frozen GGUF transformer, `StemLoader`, `TrainT35`, `zcommand` CLI) built on `ztorch`. |
+| [**zjetbrains**](https://github.com/ProjectZenithZ/zjetbrains) / [**zbench**](https://github.com/ProjectZenithZ/zbench) / [**zorg**](https://github.com/ProjectZenithZ/zorg) | Official JetBrains IDE plugin, cross-language benchmark suite, and multi-agent coordination skill. |
 
 See the full [**Z Language Reference**](https://github.com/ProjectZenithZ/zlang/blob/main/docs/LANGUAGE_REFERENCE.md) to get started.
