@@ -29,25 +29,34 @@ flowchart TD
         zaudio["zaudio\nNative & Web Audio I/O • WAV/MP3"]
     end
 
-    subgraph UI["Engine, Rendering & Web UI"]
+    subgraph UI["Engine, Rendering, Native UI & Web"]
         zwindow["zwindow\nCross-Platform Window & WebView"]
         zrender["zrender\nPure-Z 3D Renderer & Procedural Meshes"]
         zengine["zengine\nECS • Physics • SaveStore & Runners"]
         zreact["zreact\nJSX Runtime, Hooks & Reconciler"]
         zweb["zweb\nWASM DOM Host, Web Workers & Cache"]
         zcss["zcss\nScoped CSS Modules"]
+        zlayout["zlayout\nCSS Flexbox/Grid/Block Layout Engine"]
+        zfont["zfont\nOpenType/TTF Font Shaper & Glyph Atlas"]
+        zsvg["zsvg\nSVG Parser & 4x4 RGBA Rasterizer"]
+        zui["zui\nRetained UI Tree, A11y & Draw-List Painter"]
+        zui_gpu["zui-gpu\nGPU UI Renderer (zwgpu + WGSL)"]
     end
 
-    subgraph Net["Networking"]
+    subgraph Net["Networking, Web Backend & Security"]
         zcodec["zcodec\nURL • Forms • Headers"]
         znet["znet\nTCP • UDP • DNS • WS"]
         ztls["ztls\nTLS 1.3 (rustls)"]
+        zcrypto["zcrypto\nCrypto & HS256 JWT (ring)"]
         zhttp["zhttp\nHTTP/1.1 & fetch()"]
+        zsummer["zsummer\nSpring-Inspired Web & App Framework"]
+        zswagger["zswagger\nOpenAPI 3.0.3 & Swagger UI"]
     end
 
     subgraph Apps["Applications & Models"]
         zemucs["zemucs & zemucs_web (Layer)\nHTDemucs v4 Stem Separation (Native & Browser)"]
         zmrt3["zmrt3\nMagenta RT 3 (T25 / T35 Dual-Pyramid) in Z"]
+        zexample["zexample\nReference zsummer Web App"]
         games["Games & Apps (e.g. Hearthside)"]
     end
 
@@ -87,9 +96,21 @@ flowchart TD
     zreact --> games
     zweb --> games
     zcss --> zreact
+    zreact --> zui
+    zcss --> zui
+    zlayout --> zui
+    zfont --> zui
+    zsvg --> zui
+    zui --> zui_gpu
+    zwgpu --> zui_gpu
+    zui_gpu --> games
     znet --> ztls --> zhttp --> games
     zcodec --> zhttp
     zson --> zhttp
+    zhttp --> zsummer
+    zcrypto --> zsummer
+    zswagger --> zsummer
+    zsummer --> zexample
 ```
 
 ## Repositories
@@ -125,11 +146,18 @@ flowchart TD
 | [**zreact**](https://github.com/ProjectZenithZ/zreact) | `z:zreact` | React-style JSX runtime (`jsxRuntime: "zreact"`), hooks, keyed reconciler, `style={{ ... }}`, and `className={[...]}`. |
 | [**zweb**](https://github.com/ProjectZenithZ/zweb) | `z:zweb` | WASM DOM host bridge, Web Workers, `WebCache`, and `<title>` hoisting. |
 | [**zcss**](https://github.com/ProjectZenithZ/zcss) | `z:zcss` | Scoped `.module.css` compiler plugin emitting typed `.z` structs and bundled `out/styles.css`. |
+| [**zlayout**](https://github.com/ProjectZenithZ/zlayout) | `z:zlayout` | Pure-Z CSS layout engine (Flexbox, CSS Grid, Block/Inline, Tables, Multi-column, Sticky, RTL). |
+| [**zfont**](https://github.com/ProjectZenithZ/zfont) | `z:zfont` | Pure-Z OpenType/TrueType/CFF font parser, variable font engine, shaper, color emoji renderer, and subpixel glyph atlas. |
+| [**zsvg**](https://github.com/ProjectZenithZ/zsvg) | `z:zsvg` | Pure-Z SVG parser and 4×4 supersampled RGBA rasterizer. |
+| [**zui**](https://github.com/ProjectZenithZ/zui) | `z:zui` | GPU-agnostic retained UI tree, event dispatcher, native form controls, accessibility tree, and `UiDrawList` painter bridging `zreact`, `zcss`, `zfont`, and `zlayout`. |
+| [**zui-gpu**](https://github.com/ProjectZenithZ/zui-gpu) | `z:zui-gpu` | Pure-Z GPU UI renderer (`zwgpu` backend, Z-to-WGSL shaders, PNG decoder, and `UiOverlayState`). |
 
-### Networking & Applications
+### Networking, Web Backend & Applications
 | Repository | Description |
 | --- | --- |
 | [**zcodec**](https://github.com/ProjectZenithZ/zcodec) / [**znet**](https://github.com/ProjectZenithZ/znet) / [**ztls**](https://github.com/ProjectZenithZ/ztls) / [**zhttp**](https://github.com/ProjectZenithZ/zhttp) | Pure-Z URL/Form/Headers codecs, TCP/UDP/DNS/WebSocket transport, `rustls` TLS 1.3, and Axios-style HTTP/1.1 + WASM `fetch()`. |
+| [**zcrypto**](https://github.com/ProjectZenithZ/zcrypto) | Cryptographic primitives and HS256 JWT signing/verification backed by `ring` (`libz_crypto`). |
+| [**zsummer**](https://github.com/ProjectZenithZ/zsummer) / [**zswagger**](https://github.com/ProjectZenithZ/zswagger) / [**zexample**](https://github.com/ProjectZenithZ/zexample) | Spring-inspired zero-boilerplate Z web/app framework (`zsummer`), OpenAPI 3.0.3 + Swagger UI generator (`zswagger`), and reference web app (`zexample`). |
 | [**zemucs**](https://github.com/ProjectZenithZ/zemucs) & [**zemucs_web**](https://github.com/ProjectZenithZ/zemucs_web) | Native & browser (Layer) HTDemucs v4 4-stem audio separation in pure Z + WebGPU (`1.18 s` warm wall time on Apple Silicon). |
 | [**zmrt3**](https://github.com/ProjectZenithZ/zmrt3) | Magenta RT 3 (`T25Mem3`, `T35` Dual-Pyramid, `Mrt3Base` frozen GGUF transformer, `StemLoader`, `TrainT35`, `zcommand` CLI) built on `ztorch`. |
 | [**zjetbrains**](https://github.com/ProjectZenithZ/zjetbrains) / [**zbench**](https://github.com/ProjectZenithZ/zbench) / [**zorg**](https://github.com/ProjectZenithZ/zorg) | Official JetBrains IDE plugin, cross-language benchmark suite, and multi-agent coordination skill. |
