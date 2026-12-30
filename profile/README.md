@@ -23,7 +23,8 @@ flowchart TD
 
     subgraph ML["ML, Deep Learning & Audio"]
         ztensor["ztensor\nUnified CPU/GPU Tensor • 50+ FP32/FP16 WGSL Kernels"]
-        ztorch["ztorch\nPure-Z DAG Autograd • nn • AdamW • SafeTensors • GGUF"]
+        zsafetensor["zsafetensor\nStandalone .safetensors Codec & Streaming Writer"]
+        ztorch["ztorch\nPure-Z DAG Autograd • nn • AdamW • GGUF • cpu/cuda/wgpu Backends"]
         zonnx["zonnx\nPure-Z ONNX Runtime & Graph Executor"]
         zfft["zfft\nPure-Z & GPU STFT / iSTFT"]
         zaudio["zaudio\nNative & Web Audio I/O • WAV/MP3"]
@@ -72,6 +73,8 @@ flowchart TD
 
     zwgpu --> ztensor
     zwgsl --> ztensor
+    ztensor --> zsafetensor
+    zsafetensor --> ztorch
     ztensor --> ztorch
     zwgpu --> ztorch
     zwgsl --> ztorch
@@ -128,9 +131,10 @@ flowchart TD
 ### ML, Deep Learning & Audio
 | Repository | Package | Description |
 | --- | --- | --- |
-| [**ztensor**](https://github.com/ProjectZenithZ/ztensor) | `z:ztensor` | Unified CPU/GPU `Tensor` (`Device`, `DType`, nullable `meta`) and 50+ FP32/FP16 WGSL compute shaders (`matmul`, `conv1d`/`conv2d`, `convTranspose`, `groupNorm`, `layerNorm`, `gelu`, `softmax`, fused `Conv+GLU`). |
-| [**ztorch**](https://github.com/ProjectZenithZ/ztorch) | `z:ztorch` | Pure-Z deep learning framework layered on `ztensor`: zero-`Tape` Pure Z DAG autograd, `infix` `dot`/`sdot`, `conv1d`/`sdpa`/`klDiv` backward, `nn` (`Linear`, `Embedding`, `LayerNorm`, `RMSNorm`, `GRUCell`, `ResBlock`, zero-codegen `initModule`/`moduleParams`/`moduleApply`), `optim` (`AdamW`, `clipGradNorm`, `warmupCosineLr`), native `.safetensors` & `GGUF` (`F32`/`F16`/`Q4_K`/`Q6_K`) I/O, and WebGPU/Metal `GpuEngine` + `GpuBackward`. |
-| [**zcuda**](https://github.com/ProjectZenithZ/zcuda) | `z:zcuda` | CUDA 12.6 + cuBLAS (`sm_86` TF32 Tensor Cores) native backend with `cudaMallocAsync`/`cudaFreeAsync` caching pool, step-scoped temp arena (`zcuda_step_begin`/`end`), and fused GPU `AdamW`, `GELU`, `SiLU`, and `Softmax` kernels. |
+| [**ztensor**](https://github.com/ProjectZenithZ/ztensor) | `z:ztensor` | Unified CPU/WebGPU/CUDA `Tensor` (native `Int[]` shapes, `Device`, `DType`, CPU math ops) and 50+ FP32/FP16 WGSL compute shaders (`matmul`, `conv1d`/`conv2d`, `convTranspose`, `groupNorm`, `layerNorm`, `gelu`, `softmax`, fused `Conv+GLU`). |
+| [**zsafetensor**](https://github.com/ProjectZenithZ/zsafetensor) | `z:zsafetensor` | Standalone HuggingFace `.safetensors` binary serializer/deserializer (F32/F16, arbitrary-rank `Int[]` shapes, and zero-copy streaming `writeSafeTensorsFile`) depending only on `std` and `ztensor`. |
+| [**ztorch**](https://github.com/ProjectZenithZ/ztorch) | `z:ztorch` | Pure-Z deep learning framework layered on `ztensor` and `zsafetensor`: zero-`Tape` DAG autograd, scalar & tensor operators, multi-axis slicing (`t[r, c]`, `t[:, a:b]`), `Tensor.cat`, `@Functional` `Module` + `nn` (`Linear`, `Embedding`, `LayerNorm`, `RMSNorm`, `GRUCell`, `ResBlock`), grouped `AdamW` + schedulers, GGUF I/O, and modular `backends/` (`cpu`, `cuda`, `wgpu` with 17 WGSL shaders). |
+| [**zcuda**](https://github.com/ProjectZenithZ/zcuda) | `z:zcuda` | CUDA 12.6 + cuBLAS (`sm_86` TF32 & BF16 Tensor Cores) native backend with 64 MB zero-churn step scratch arena, CUDA Graph capture/replay, pre-bound cuBLAS workspace, and fused GPU `embedding`, `layerNorm`, `gruGates`, `softcap`, `batchedGemm`, `crossEntropy`, `AdamW`, `GELU`, `SiLU`, and `Softmax` kernels. |
 | [**zonnx**](https://github.com/ProjectZenithZ/zonnx) | `z:zonnx` | Pure-Z ONNX graph executor with runtime GPU buffer lifetime tracking, in-place ops, and FP16 fusion. |
 | [**zfft**](https://github.com/ProjectZenithZ/zfft) | `z:zfft` | Pure-Z & GPU FFT/iFFT and STFT/iSTFT signal processing. |
 | [**zaudio**](https://github.com/ProjectZenithZ/zaudio) | `z:zaudio` | Cross-platform audio I/O (native WAV/MP3 + browser Web Audio API with sample-aligned playback and atomic worker buffers). |
