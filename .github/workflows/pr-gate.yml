@@ -55,6 +55,7 @@ jobs:
         run: |
           curl -fsSL https://api.nexus.zenithlang.dev/install.sh | sh && export PATH="$HOME/.local/bin:$PATH"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          z install
       - name: Run z lint
         if: inputs.run_lint
         run: z lint
@@ -79,6 +80,7 @@ jobs:
         run: |
           curl -fsSL https://api.nexus.zenithlang.dev/install.sh | sh && export PATH="$HOME/.local/bin:$PATH"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          z install
       - name: Benchmark AFTER (PR head)
         run: |
           mkdir -p /tmp/pr-bench
