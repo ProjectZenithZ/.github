@@ -1,0 +1,170 @@
+name: Reusable PR Gate (Lint + Bench)
+
+on:
+  workflow_call:
+    inputs:
+      z_version:
+        description: "z toolchain tag to install (e.g. latest or v0.1.3)"
+        type: string
+        default: "latest"
+      run_lint:
+        description: "Run z lint"
+        type: boolean
+        default: true
+      run_test:
+        description: "Run check and test commands"
+        type: boolean
+        default: true
+      check_cmd:
+        description: "Type-check command"
+        type: string
+        default: "z check z-package.json"
+      test_cmd:
+        description: "Test command"
+        type: string
+        default: "z test z-package.json"
+      run_bench:
+        description: "Run automated Before/After benchmark in CI (CPU repos)"
+        type: boolean
+        default: false
+      bench_cmd:
+        description: "Benchmark command to time on base vs head"
+        type: string
+        default: "z bench"
+      max_regression_pct:
+        description: "Fail bench if wall-time regression exceeds this percentage"
+        type: number
+        default: 5
+      require_manual_bench:
+        description: "Require a filled Before/After table in the PR body (for GPU/local-only repos)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install z CLI
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/ProjectZenithZ/zlang/main/install.sh | bash -s -- "${{ inputs.z_version }}"
+          echo "$HOME/.zenith/bin" >> "$GITHUB_PATH"
+      - name: Run z lint
+        if: inputs.run_lint
+        run: z lint
+      - name: Run check
+        if: inputs.run_test
+        run: ${{ inputs.check_cmd }}
+      - name: Run tests
+        if: inputs.run_test
+        run: ${{ inputs.test_cmd }}
+
+  bench:
+    name: bench
+    runs-on: ubuntu-latest
+    if: inputs.run_bench && github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install z CLI
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/ProjectZenithZ/zlang/main/install.sh | bash -s -- "${{ inputs.z_version }}"
+          echo "$HOME/.zenith/bin" >> "$GITHUB_PATH"
+      - name: Benchmark AFTER (PR head)
+        run: |
+          mkdir -p /tmp/pr-bench
+          /usr/bin/time -f "%e" -o /tmp/pr-bench/after.sec bash -c "${{ inputs.bench_cmd }}" | tee /tmp/pr-bench/after.txt
+      - name: Benchmark BEFORE (PR base)
+        run: |
+          git checkout "${{ github.event.pull_request.base.sha }}"
+          /usr/bin/time -f "%e" -o /tmp/pr-bench/before.sec bash -c "${{ inputs.bench_cmd }}" | tee /tmp/pr-bench/before.txt
+      - name: Compare & post Before/After PR comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const before = parseFloat(fs.readFileSync('/tmp/pr-bench/before.sec', 'utf8').trim());
+            const after = parseFloat(fs.readFileSync('/tmp/pr-bench/after.sec', 'utf8').trim());
+            const deltaPct = before > 0 ? ((after - before) / before) * 100 : 0;
+            const sign = deltaPct >= 0 ? '+' : '';
+            const maxReg = ${{ inputs.max_regression_pct }};
+            const labels = (context.payload.pull_request.labels || []).map(l => l.name.toLowerCase());
+            const regressed = deltaPct > maxReg && !labels.includes('perf-regression-ok');
+
+            const body = [
+              '<!-- pr-bench-gate -->',
+              '### CI Benchmark (Before vs After)',
+              '| Metric | Before (`base`) | After (`head`) | Delta |',
+              '| --- | ---: | ---: | ---: |',
+              `| Wall time | ${before.toFixed(3)}s | ${after.toFixed(3)}s | ${sign}${deltaPct.toFixed(2)}% |`,
+              '',
+              regressed
+                ? `❌ Regression exceeded **${maxReg}%** threshold. Add the \`perf-regression-ok\` label if intentional.`
+                : `✅ Within **${maxReg}%** threshold.`
+            ].join('\n');
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.body && c.body.includes('<!-- pr-bench-gate -->'));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+            if (regressed) {
+              core.setFailed(`Benchmark regressed by ${deltaPct.toFixed(2)}% (limit: ${maxReg}%)`);
+            }
+
+  manual-bench:
+    name: manual-bench
+    runs-on: ubuntu-latest
+    if: inputs.require_manual_bench && github.event_name == 'pull_request'
+    steps:
+      - name: Verify Before/After benchmark table in PR description
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = (pr.body || '').trim();
+            const labels = (pr.labels || []).map(l => l.name.toLowerCase());
+            if (labels.includes('no-bench')) {
+              return;
+            }
+            if (!/^##\s+Benchmark\s*\(Before vs After\)/m.test(body)) {
+              core.setFailed('Missing `## Benchmark (Before vs After)` section (or add the `no-bench` label for docs/CI-only PRs).');
+              return;
+            }
+            const section = body.split(/^##\s+Benchmark\s*\(Before vs After\)/m)[1].split(/^##\s+/m)[0];
+            const rows = section
+              .split('\n')
+              .map(l => l.trim())
+              .filter(l => l.startsWith('|') && l.endsWith('|') && !/^\|\s*[-:|\s]+\|$/.test(l));
+            const hasData = rows.slice(1).some(r =>
+              r.split('|').slice(1, -1).some(cell => cell.trim().length > 0)
+            );
+            if (!hasData) {
+              core.setFailed('`## Benchmark (Before vs After)` table has no data rows. Paste local Before/After numbers or add the `no-bench` label.');
+            }
