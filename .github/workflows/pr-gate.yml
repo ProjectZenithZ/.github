@@ -55,11 +55,9 @@ jobs:
         run: |
           curl -fsSL https://api.nexus.zenithlang.dev/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Install package dependencies
+      - name: Install dependencies
         run: |
-          if [ -f z-package.json ]; then
-            z install
-          fi
+          if [ -f z-package.json ]; then z install; fi
       - name: Run z lint
         if: inputs.run_lint
         run: z lint
@@ -84,11 +82,9 @@ jobs:
         run: |
           curl -fsSL https://api.nexus.zenithlang.dev/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Install package dependencies
+      - name: Install dependencies
         run: |
-          if [ -f z-package.json ]; then
-            z install
-          fi
+          if [ -f z-package.json ]; then z install; fi
       - name: Benchmark AFTER (PR head)
         run: |
           mkdir -p /tmp/pr-bench
