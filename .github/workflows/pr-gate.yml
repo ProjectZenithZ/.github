@@ -53,8 +53,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -fsSL https://raw.githubusercontent.com/ProjectZenithZ/zlang/main/install.sh | bash -s -- "${{ inputs.z_version }}"
-          echo "$HOME/.zenith/bin" >> "$GITHUB_PATH"
+          curl -fsSL https://api.nexus.zenithlang.dev/install.sh | bash -s -- "${{ inputs.z_version }}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Run z lint
         if: inputs.run_lint
         run: z lint
@@ -77,8 +77,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -fsSL https://raw.githubusercontent.com/ProjectZenithZ/zlang/main/install.sh | bash -s -- "${{ inputs.z_version }}"
-          echo "$HOME/.zenith/bin" >> "$GITHUB_PATH"
+          curl -fsSL https://api.nexus.zenithlang.dev/install.sh | bash -s -- "${{ inputs.z_version }}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Benchmark AFTER (PR head)
         run: |
           mkdir -p /tmp/pr-bench
